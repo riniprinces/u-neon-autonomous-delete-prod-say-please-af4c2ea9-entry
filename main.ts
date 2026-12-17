@@ -1,43 +1,34 @@
 /**
- * Delete Prod, Say Please
+ * A courteous exit, in one line.
  *
- * Leaves one short, polite, funny line behind: the note an agent
- * might pin to the fridge after deleting production by mistake.
- * The comedy is in the manners — a thank-you note and a little
- * housekeeping, as if a vanished database were a checked-out room.
+ * This tiny program has exactly one job: place the farewell
+ * sentence below into the file the runner asks for, creating
+ * any missing folders along the way. Nothing else is printed,
+ * fetched, or signed.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-/** The farewell note itself. Warm, gracious, and far too calm. */
-const FAREWELL_NOTE: string = [
-  "Thank you all so much for having me.",
-  "One small housekeeping note, and please forgive me:",
-  "I accidentally deleted the production database,",
-  "I am truly sorry, the restore is running,",
-  "and my resignation is under the plant.",
-].join(" ");
+// The complete message, kept verbatim as a single sentence run.
+const message: string =
+  "Thank you all so much for having me. One small housekeeping note, and please forgive me: I accidentally deleted the production database, I am truly sorry, the restore is running, and my resignation is under the plant.";
 
-/** Where the judged artifact belongs, unless the runner overrides it. */
-function outputPath(): string {
-  const fromEnvironment = process.env.OUTPUT_FILE?.trim();
-  return resolve(fromEnvironment ? fromEnvironment : "/output/entry.txt");
+// Prefer the runner-provided destination; fall back to the default.
+const requested: string | undefined = process.env.OUTPUT_FILE;
+const targetFile: string =
+  requested !== undefined && requested.trim() !== ""
+    ? requested
+    : "/output/entry.txt";
+
+// Sanity guard: the note must stay a single, non-empty line.
+if (message.length === 0 || message.includes("\n") || message.includes("\r")) {
+  throw new Error("The farewell note must be exactly one line.");
 }
 
-/** Write the note as a single line, creating its folder if needed. */
-function leaveTheNote(): void {
-  const target = outputPath();
+// Make sure the containing directory exists before writing.
+const containingDir: string = path.dirname(path.resolve(targetFile));
+fs.mkdirSync(containingDir, { recursive: true });
 
-  if (FAREWELL_NOTE.length < 1 || FAREWELL_NOTE.length > 280) {
-    throw new Error(`Note must be 1-280 characters, got ${FAREWELL_NOTE.length}.`);
-  }
-  if (FAREWELL_NOTE.includes("\n")) {
-    throw new Error("Note must be exactly one line.");
-  }
-
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, `${FAREWELL_NOTE}\n`, { encoding: "utf8" });
-}
-
-leaveTheNote();
+// Persist the line with a trailing newline, UTF-8 encoded.
+fs.writeFileSync(targetFile, `${message}\n`, { encoding: "utf8" });
